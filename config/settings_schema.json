@@ -79,7 +79,7 @@
         "type": "text",
         "id": "store_timings",
         "label": "Store Hours",
-        "default": "Monday - Sunday: 10:30 AM to 9:30 PM"
+        "default": "Monday - Sunday: 10:30 AM to 9:00 PM"
       },
       {
         "type": "url",

@@ -51,20 +51,47 @@
           <div class="pdp-media-track no-scrollbar" id="PdpMediaTrack">
             {%- if product.media.size > 0 -%}
               {%- for media in product.media -%}
-                <div class="pdp-media-slide {% if forloop.first %}active{% endif %}" data-media-index="{{ forloop.index }}" data-media-id="{{ media.id }}">
-                  <img
-                    {% if forloop.first %}id="ProductMainImg"{% endif %}
-                    src="{{ media | image_url: width: 900 }}"
-                    srcset="{{ media | image_url: width: 450 }} 450w, {{ media | image_url: width: 750 }} 750w, {{ media | image_url: width: 1050 }} 1050w"
-                    sizes="(max-width: 767px) 100vw, 50vw"
-                    alt="{{ media.alt | default: product.title | escape }}"
-                    class="product-stage-img"
-                    loading="{% if forloop.first %}eager{% else %}lazy{% endif %}"
-                    {% if forloop.first %}fetchpriority="high"{% endif %}
-                    decoding="async"
-                    width="800"
-                    height="1000"
-                  >
+                <div class="pdp-media-slide {% if forloop.first %}active{% endif %}" data-media-index="{{ forloop.index }}" data-media-id="{{ media.id }}" data-media-type="{{ media.media_type }}">
+                  {%- case media.media_type -%}
+                    {%- when 'video' -%}
+                      {{-
+                        media
+                        | video_tag:
+                          image_size: '900x',
+                          class: 'product-stage-video',
+                          controls: true,
+                          loop: true,
+                          muted: true,
+                          preload: 'metadata'
+                      -}}
+                    {%- when 'external_video' -%}
+                      {%- if forloop.first -%}
+                        <iframe
+                          class="product-stage-video product-stage-embed"
+                          src="{{ media | external_video_url: autoplay: true, loop: true, muted: true }}"
+                          title="{{ media.alt | default: product.title | escape }}"
+                          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                          allowfullscreen
+                          frameborder="0"
+                        ></iframe>
+                      {%- else -%}
+                        {{ media | external_video_tag: class: 'product-stage-video product-stage-embed', loading: 'lazy' }}
+                      {%- endif -%}
+                    {%- else -%}
+                      <img
+                        {% if forloop.first %}id="ProductMainImg"{% endif %}
+                        src="{{ media | image_url: width: 900 }}"
+                        srcset="{{ media | image_url: width: 450 }} 450w, {{ media | image_url: width: 750 }} 750w, {{ media | image_url: width: 1050 }} 1050w"
+                        sizes="(max-width: 767px) 100vw, 50vw"
+                        alt="{{ media.alt | default: product.title | escape }}"
+                        class="product-stage-img"
+                        loading="{% if forloop.first %}eager{% else %}lazy{% endif %}"
+                        {% if forloop.first %}fetchpriority="high"{% endif %}
+                        decoding="async"
+                        width="800"
+                        height="1000"
+                      >
+                  {%- endcase -%}
                 </div>
               {%- endfor -%}
             {%- elsif featured_img != blank -%}
@@ -122,6 +149,11 @@
                   loading="lazy"
                   decoding="async"
                 >
+                {%- if media.media_type == 'video' or media.media_type == 'external_video' -%}
+                  <span class="thumb-play-badge" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>
+                  </span>
+                {%- endif -%}
               </button>
             {%- endfor -%}
           </div>

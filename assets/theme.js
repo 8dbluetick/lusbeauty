@@ -1278,6 +1278,52 @@ function initProductPage() {
     });
   };
 
+  // Autoplay (muted, looping) the video on the active gallery slide.
+  // Videos are muted so browsers allow autoplay; shoppers can unmute from the player controls.
+  const prefersReducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  const getActiveSlideIdx = () => {
+    const i = Array.from(slides).findIndex(s => s.classList.contains('active'));
+    return i < 0 ? 0 : i;
+  };
+
+  const playActiveVideo = (idx) => {
+    if (prefersReducedMotion) return;
+    const vid = slides[idx] && slides[idx].querySelector('video');
+    if (!vid) return;
+    vid.muted = true;
+    vid.setAttribute('playsinline', '');
+    const playPromise = vid.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {});
+    }
+  };
+
+  slides.forEach(slide => {
+    const vid = slide.querySelector('video');
+    if (vid) {
+      vid.muted = true;
+      vid.loop = true;
+      vid.setAttribute('playsinline', '');
+    }
+  });
+
+  // Play when the gallery is on screen, pause when the shopper scrolls away
+  const galleryViewport = document.getElementById('ProductGalleryViewport');
+  if (galleryViewport && 'IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          playActiveVideo(getActiveSlideIdx());
+        } else {
+          pauseOtherVideos(-1);
+        }
+      });
+    }, { threshold: 0.4 }).observe(galleryViewport);
+  } else {
+    playActiveVideo(getActiveSlideIdx());
+  }
+
   // 1. Mobile Gallery Scroll & Swipe Tracking
   if (mediaTrack && slides.length > 0) {
     let scrollTimeout;
@@ -1303,6 +1349,7 @@ function initProductPage() {
         });
 
         pauseOtherVideos(activeIdx);
+        playActiveVideo(activeIdx);
       }, 50);
     }, { passive: true });
   }
@@ -1323,6 +1370,7 @@ function initProductPage() {
       }
 
       pauseOtherVideos(idx);
+      playActiveVideo(idx);
     });
   });
 
@@ -1388,6 +1436,7 @@ function initProductPage() {
   slides.forEach(slide => {
     slide.addEventListener('click', () => {
       if (isSwipeDrag) return; // Ignore drag gestures
+      if (slide.dataset.mediaType === "video" || slide.dataset.mediaType === "external_video") return; // Videos use their own player controls
       const img = slide.querySelector('img');
       const idx = slide.dataset.mediaIndex || 1;
       openLightbox(img?.src, idx);
